@@ -196,6 +196,7 @@ def convert(cf):
                     del amsc_data["updated_at"]
                 if "parent_fqn" in amsc_data and not amsc_data["parent_fqn"]:
                     del amsc_data["parent_fqn"]
+
                 res_data = amscc.post_create(amsc_data)
 
                 logging.debug(f"got {res_data=} ")
@@ -241,6 +242,8 @@ def convert(cf):
 
             if filecount%20 == 19:
                 time.sleep(1) # avoid rate limit?
+            if filecount%500 == 499:
+                time.sleep(60) # avoid rate limit?
 
             file_entry = mcc.get_file(
                 name=file_info["name"],
@@ -248,6 +251,9 @@ def convert(cf):
                 with_datasets=True,
             )
             amsc_data = field_convert(file_entry, fc)
+
+            if "type" in amsc_data and amsc_data["type"] == "artifact":
+                amsc_data["type"] = "versionedArtifact"
 
             logging.debug(f"{file_info=}")
 
@@ -334,4 +340,4 @@ def convert(cf):
             did = f"{d_entry['namespace']}:{d_entry['name']}" 
             if not did in migrated_files:
                 # the type should already be this, this just fixes the update_timestamp
-                mcc.update_file_meta( {"AmSC.common.type", "artifact"}, dids=[did])
+                mcc.update_file_meta( {"AmSC.common.type", "versionedArtifact"}, dids=[did])
