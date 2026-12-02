@@ -15,7 +15,7 @@ meta2amsc_dict = {
     "AmSC.common.original_source": "original_source",
     "AmSC.common.persistent_identifier": "persistent_identifier",
     "AmSC.common.tags": "tags",
-    "AmSC.common.version": "version",
+    #"AmSC.common.version": "version",
     # "AmSC.artifact.format": "format",
     "AmSC.ml_model.service_type": "service_type",
     "AmSC.ml_model.algorithm": "algorithm",

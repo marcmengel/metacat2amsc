@@ -252,8 +252,9 @@ def convert(cf):
             )
             amsc_data = field_convert(file_entry, fc)
 
-            if "type" in amsc_data and amsc_data["type"] == "artifact":
-                amsc_data["type"] = "versionedArtifact"
+            # first tt complained one way, then the other?!?
+            #if "type" in amsc_data and amsc_data["type"] == "artifact":
+            #    amsc_data["type"] = "versionedArtifact"
 
             logging.debug(f"{file_info=}")
 
@@ -338,6 +339,7 @@ def convert(cf):
         file_list = mcc.query(fq)
         for file_info in file_list:
             did = f"{d_entry['namespace']}:{d_entry['name']}" 
+            logging.debug(f"not migrated: {did=}")
             if not did in migrated_files:
                 # the type should already be this, this just fixes the update_timestamp
-                mcc.update_file_meta( {"AmSC.common.type", "versionedArtifact"}, dids=[did])
+                mcc.update_file_meta( {"AmSC.common.type", "artifact"}, dids=[did])
