@@ -91,12 +91,24 @@ def field_convert(entry, fc):
     # res["extra"] = extra
     return res
 
+def make_fqn(catalog, container, name):
+    """ catalog.name but  quote the name if it has odd characters in it """
+   
+    if re.search("[^a-zA-Z_]", name):
+       name = f'"{name}"'
+
+    if container:
+	    return f"{container}.{name}"
+    else:
+	    return f"{catalog}.{name}"
+
 def convert(cf):
     migrated_files = []
     migrated_datasets = []
     logging.debug("entering convert")
     mcsu = cf.get("metacat", "server_url", fallback=os.environ.get("METACAT_SERVER_URL",None))
     mcasu = cf.get("metacat", "auth_server_url", fallback=os.environ.get("METACAT_AUTH_SERVER_URL",None))
+    catalog_name = cf.get("general","catalog_name")
     # mcuser = cf.get("metacat", "user")
 
     # in development, we need an ssh tunnel to get to the AMSC API..."
@@ -185,6 +197,8 @@ def convert(cf):
                 logging.debug("we think we migrated it, but its gone...")
                 saved_fqn = amsc_data["fqn"]
                 del amsc_data["fqn"]
+            else:
+                saved_fqn = None
 
             if not amsc_data.get("fqn", None):
                 # not previously migrated, or deleted
@@ -204,6 +218,9 @@ def convert(cf):
                 if "error" in res_data and res_data["error"] == "exists":
                     if saved_fqn:
                         amsc_data["fqn"] = saved_fqn
+                    else:
+                        amsc_data["fqn"] = make_fqn(catalog_name, None, amsc_data['name'])
+                        res_data["fqn"] = amsc_data["fqn"]
                     amscc.put_update(amsc_data)
 
                 if "fqn" in res_data:
@@ -263,11 +280,13 @@ def convert(cf):
                     f"Skipping file {file_info['name']}, parent dataset not migrated"
                 )
                 continue
-
+              
             if amsc_data.get("fqn") and not amscc.get(amsc_data["fqn"]):
                 logging.debug("we think we migrated it, but its gone...")
                 saved_fqn = amsc_data["fqn"]
                 del amsc_data["fqn"]
+            else:
+                saved_fqn = None
 
             if not amsc_data.get("fqn", None):
                 # not previously migrated, or deleted
@@ -283,6 +302,8 @@ def convert(cf):
                 if "error" in res_data and res_data["error"] == "exists":
                     if saved_fqn:
                         amsc_data["fqn"] = saved_fqn
+                    else:
+                        amsc_data["fqn"] = make_fqn(catalog_name, amsc_data.get("parent_fqn", ""), amsc_data['name'])
                     amscc.put_update(amsc_data)
 
                 if "fqn" in res_data:

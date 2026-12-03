@@ -36,15 +36,18 @@ class AmSCClient:
         if resp.status_code != 200:
 
             if resp.text.find("already exists") > 0:
-                logger.info(f"Exists already: {entity_dict['name']}")
+                logger.info(f"Exists already: {entity_dict['name']}, trying calling PUT")
+                return {"error":"exists"}
             else:
                 logger.error(
                     f"got status {resp.status_code} for POST catalog entry: {resp.text}"
                 )
+                return {"error":f"status {resp.status_code}"}
                 # raise RuntimeError(f"got status {resp.status_code} for POST catalog entry: {resp.text}")
         return resp.json()
 
     def get(self, fqn):
+        fqn = fqn.replace("/","%2f")
         url = f"{self.amsc_url}/catalog/{fqn}"
         resp = self.sess.get(url)
         if resp.status_code == 200:
@@ -54,7 +57,10 @@ class AmSCClient:
             return None
 
     def put_update(self, entity_dict):
-        url = f"{self.amsc_url}/catalog/{entity_dict['fqn']}"
+        fqn = entity_dict.get('fqn','').replace("/","%2f")
+        if not fqn:
+            return "{}"
+        url = f"{self.amsc_url}/catalog/{fqn}"
         logger.debug(f"PUT-ing {json.dumps(entity_dict, indent=4)} to {url}")
         logger.debug(f"..with headers {self.sess.headers}")
         resp = self.sess.put(url, json=entity_dict)
@@ -67,9 +73,11 @@ class AmSCClient:
 
     def delete_item(self, entity):
         if isinstance(entity, dict):
-            url = f"{self.amsc_url}/catalog/{entity['fqn']}"
+            fqn = entity['fqn'].replace("/","%2f")
+            url = f"{self.amsc_url}/catalog/{fqn}"
         else:
-            url = f"{self.amsc_url}/catalog/{entity}"
+            fqn = entity.replace("/","%2f")
+            url = f"{self.amsc_url}/catalog/{fqn}"
         logger.debug(f"DELETE-ing {url}")
         logger.debug(f"..with headers {self.sess.headers}")
         resp = self.sess.delete(url)
